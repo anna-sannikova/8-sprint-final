@@ -37,7 +37,7 @@ func TestAddGetDelete(t *testing.T) {
 	defer db.Close()
 
 	store := NewParcelStore(db)
-	parcel := getTestParcel()
+	parcel := getTestParcel() // возвращает Parcel с Number = 0
 
 	// add
 	id, err := store.Add(parcel)
@@ -45,13 +45,13 @@ func TestAddGetDelete(t *testing.T) {
 	require.Greater(t, id, 0)
 
 	// get
-	retrievedParcel, err := store.Get(id)
+	retievedParcel, err := store.Get(id)
 	require.NoError(t, err)
 
-	require.Equal(t, parcel.Client, retievedParcel.Client)
-	require.Equal(t, parcel.Status, retievedParcel.Status)
-	require.Equal(t, parcel.Address, retievedParcel.Address)
-	require.Equal(t, parcel.CreatedAt, retievedParcel.CreatedAt)
+	// Сравниваем структуры, игнорируя Number (он назначен БД)
+	expected := parcel
+	expected.Number = id // или 0, если хотите игнорировать
+	require.Equal(t, expected, retievedParcel)
 
 	// delete
 	err = store.Delete(id)

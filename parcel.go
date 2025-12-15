@@ -68,33 +68,46 @@ func (s ParcelStore) SetStatus(number int, status string) error {
 }
 
 func (s ParcelStore) SetAddress(number int, address string) error {
-	// Проверка статуса перед обновлением
-	parcel, err := s.Get(number)
+	query := `
+		UPDATE parcel 
+		SET address = ?
+		WHERE number = ? AND status = ?
+	`
+	result, err := s.db.Exec(query, address, number, ParcelStatusRegistered)
 	if err != nil {
 		return err
 	}
 
-	if parcel.Status != ParcelStatusRegistered {
-		return fmt.Errorf("нельзя изменить адрес: статус посылки не 'registered'")
+	rowsAffected, err := result.RowsAffected()
+	if err != nil {
+		return err
 	}
 
-	query := `UPDATE parcel SET address = ? WHERE number = ?`
-	_, err = s.db.Exec(query, address, number)
-	return err
+	if rowsAffected == 0 {
+		return fmt.Errorf("нельзя изменить адрес: посылка не найдена или статус не 'registered'")
+	}
+
+	return nil
 }
 
 func (s ParcelStore) Delete(number int) error {
-	// Проверка статуса перед удалением
-	parcel, err := s.Get(number)
+	query := `
+		DELETE FROM parcel
+		WHERE number = ? AND status = ?
+	`
+	result, err := s.db.Exec(query, number, ParcelStatusRegistered)
 	if err != nil {
 		return err
 	}
 
-	if parcel.Status != ParcelStatusRegistered {
-		return fmt.Errorf("нельзя удалить посылку: статус не 'registered'")
+	rowsAffected, err := result.RowsAffected()
+	if err != nil {
+		return err
 	}
 
-	query := `DELETE FROM parcel WHERE number = ?`
-	_, err = s.db.Exec(query, number)
-	return err
+	if rowsAffected == 0 {
+		return fmt.Errorf("нельзя удалить посылку: посылка не найдена или статус не 'registered'")
+	}
+
+	return nil
 }
